@@ -26,7 +26,7 @@ jobs:
 
   deploy:
     runs-on: ubuntu-latest
-    needs: seguridad          # solo despliega si el escaneo pasó
+    needs: seguridad
     steps:
       - name: obtener el codigo
         uses: actions/checkout@v7
@@ -41,15 +41,16 @@ jobs:
           target: "/home/${{ secrets.USERNAME }}/proyecto1"
           overwrite: true
 
-        - name: levantar contenedor
-          uses: appleboy/ssh-action@v1
-          with:
-            host: ${{ secrets.IP_PUBLICA }}
-            username: ${{ secrets.USERNAME }}
-            key: ${{ secrets.KEY }}
-            script: |
-              set -e
-              cd /home/${{ secrets.USERNAME }}/proyecto1
-              docker build -t taller1-devops-sre:latest .
-              docker compose down
-              DEPLOY_SHA=${{ github.sha }} docker compose up -d
+      - name: levantar contenedor
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.IP_PUBLICA }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.KEY }}
+          script: |
+            set -e
+            cd /home/${{ secrets.USERNAME }}/proyecto1
+            docker build -t taller1-devops-sre:latest .
+            docker compose down
+            DEPLOY_SHA=${{ github.sha }} docker compose up -d
+            docker compose ps
