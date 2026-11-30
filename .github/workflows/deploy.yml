@@ -39,7 +39,7 @@ jobs:
           key: ${{ secrets.KEY }}
           source: "."
           target: "/home/${{ secrets.USERNAME }}/proyecto1"
-          overwrite: true
+          rm: true
 
       - name: levantar contenedor
         uses: appleboy/ssh-action@v1
