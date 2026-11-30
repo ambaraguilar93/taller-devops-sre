@@ -2,8 +2,8 @@ name: Taller1
 on:
   push:
     branches: [main]
-
   workflow_dispatch:
+
 permissions:
   contents: read
 
@@ -11,44 +11,45 @@ jobs:
   seguridad:
     runs-on: ubuntu-latest
     steps:
+      - name: obtener el codigo
+        uses: actions/checkout@v7
+
       - name: escanear vulnerabilidades
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
-          scan-path: '.'
+          scan-ref: '.'
           format: 'table'
           exit-code: '1'
           ignore-unfixed: true
           vuln-type: 'os,library'
 
-
   deploy:
     runs-on: ubuntu-latest
-    #artefactos entre jobs 
+    needs: seguridad          # solo despliega si el escaneo pasó
     steps:
-      - name: obtener el codigo 
+      - name: obtener el codigo
         uses: actions/checkout@v7
 
-      - name: crear carpeta en el servidor 
+      - name: copiar archivos al servidor
         uses: appleboy/scp-action@v1
         with:
-          host: ${{secrets.IP_PUBLICA}}
-          username: ${{secrets.USERNAME}}
-          key: ${{secrets.KEY}}
-          source: .
-          target: "/home/${{secrets.USERNAME}}/proyecto1"
+          host: ${{ secrets.IP_PUBLICA }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.KEY }}
+          source: "."
+          target: "/home/${{ secrets.USERNAME }}/proyecto1"
           overwrite: true
 
-
-      - name: levantar contenedor
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{secrets.IP_PUBLICA}}
-          username: ${{secrets.USERNAME}}
-          key: ${{secrets.KEY}}
-          script: |
-            cd /home/${{secrets.USERNAME}}/proyecto1
-            docker compose down 
-            docker compose up -d --build 
-
-
+        - name: levantar contenedor
+          uses: appleboy/ssh-action@v1
+          with:
+            host: ${{ secrets.IP_PUBLICA }}
+            username: ${{ secrets.USERNAME }}
+            key: ${{ secrets.KEY }}
+            script: |
+              set -e
+              cd /home/${{ secrets.USERNAME }}/proyecto1
+              docker build -t taller1-devops-sre:latest .
+              docker compose down
+              DEPLOY_SHA=${{ github.sha }} docker compose up -d
